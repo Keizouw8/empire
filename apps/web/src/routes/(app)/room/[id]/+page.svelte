@@ -48,7 +48,7 @@
 	async function transferOwnership(){
 		let user = await multiOptionSelect({
 			title: "Transfer ownership to:",
-			options: roomInfo.members.map(m => ({ text: m.name, value: m.id }))
+			options: roomInfo.members.map(m => ({ text: `${m.name} - ${m.email}`, value: m.id }))
 		});
 		if (!user) return;
 		try {
@@ -69,7 +69,7 @@
     async function kickMember(){
   		let user = await multiOptionSelect({
 			title: "Kick:",
-			options: roomInfo.members.map(m => ({ text: m.name, value: m.id }))
+			options: roomInfo.members.map(m => ({ text: `${m.name} - ${m.email}`, value: m.id }))
 		});
 		if (!user) return;
 		try {

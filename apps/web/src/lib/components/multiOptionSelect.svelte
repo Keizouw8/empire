@@ -30,10 +30,23 @@
 <dialog bind:this={elem}>
 	<form method="dialog">
 		<h2>{title}</h2>
-		{#each options as option}
-			<button value={option.value}>{option.text}</button>
-		{:else}
-			<p>no options</p>
-		{/each}
+		<div class="options">
+			{#each options as option}
+				<button class="option" value={option.value}>{option.text}</button>
+			{:else}
+				<p>no options</p>
+			{/each}
+		</div>
 	</form>
 </dialog>
+<style>
+	.options {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+	}
+	
+	.option {
+		text-align: left;
+	}
+</style>
