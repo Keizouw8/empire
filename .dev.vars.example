@@ -9,7 +9,7 @@ CLOUDFLARE_D1_TOKEN=
 BETTER_AUTH_SECRET=
 
 # Email API
-EMAIL_FROM=
+EMAIL_FROM=Madum Empire <empire.madum.cc>
 RESEND_API_KEY=
 
 # OAuth Apps
