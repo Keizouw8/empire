@@ -4,6 +4,7 @@
 	
 	import ProfilePicture from "#lib/components/profilePicture.svelte";
 	import Spinner from "#lib/components/spinner.svelte";
+    import multiOptionSelect from "#lib/multiOptionSelect.js";
 
 	let { data } = $props();
 
@@ -45,12 +46,15 @@
 	}
 
 	async function transferOwnership(){
-   		let email = prompt("User email")
-		if (!email) return;
+		let user = await multiOptionSelect({
+			title: "Transfer ownership to:",
+			options: roomInfo.members.map(m => ({ text: m.name, value: m.id }))
+		});
+		if (!user) return;
 		try {
 			let res = await fetch(`/api/room/${roomInfo.id}/transfer-ownership`, {
 				method: "POST",
-				body: JSON.stringify({ email }),
+				body: JSON.stringify({ user }),
 				headers: { "Content-Type": "application/json" }
 			});
 			if(!res.ok) throw new Error((await res.json() as { message: string })?.message ?? `Request failed with status ${res.status}`);
@@ -63,12 +67,15 @@
 	}
 
     async function kickMember(){
-  		let email = prompt("User email")
-		if (!email) return;
+  		let user = await multiOptionSelect({
+			title: "Kick:",
+			options: roomInfo.members.map(m => ({ text: m.name, value: m.id }))
+		});
+		if (!user) return;
 		try {
 			let res = await fetch(`/api/room/${roomInfo.id}/kick-member`, {
 				method: "POST",
-				body: JSON.stringify({ email }),
+				body: JSON.stringify({ user }),
 				headers: { "Content-Type": "application/json" }
 			});
 			if(!res.ok) throw new Error((await res.json() as { message: string })?.message ?? `Request failed with status ${res.status}`);

@@ -5,11 +5,11 @@ import { eq } from "drizzle-orm";
 import { getGameRoom } from "#lib/gameRoom.ts";
 
 export const POST: RequestHandler = async function ({ locals: { room }, request }) {
-	let body: { email: string } = await request.json();
-	if (!body.email) throw error(400, "body.email undefined");
+	let body: { user: string } = await request.json();
+	if (!body.user) throw error(400, "body.user undefined");
 
-	let [newOwner] = room.members.filter(m => m.email == body.email)
-	if (!newOwner) throw error(400, "no user with email in room");
+	let [newOwner] = room.members.filter(m => m.id == body.user)
+	if (!newOwner) throw error(400, "user not in room");
 	
 	await getDB().update(rooms).set({ ownerId: newOwner.id }).where(eq(rooms.id, room.id));
 	await getGameRoom(room.id).refreshRoom();

@@ -1,0 +1,1 @@
+ALTER TABLE `territories` ADD `string` text NOT NULL;

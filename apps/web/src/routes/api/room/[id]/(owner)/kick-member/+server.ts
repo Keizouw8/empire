@@ -5,12 +5,12 @@ import { and, eq } from "drizzle-orm";
 import { getGameRoom } from "#lib/gameRoom.ts";
 
 export const POST: RequestHandler = async function ({ locals: { room }, request }) {
-	let body: { email: string } = await request.json();
-	if (!body.email) throw error(400, "body.email undefined");
+	let body: { user: string } = await request.json();
+	if (!body.user) throw error(400, "body.user undefined");
 
-	if (room.members.filter(m => m.id == room.ownerId)[0].email == body.email) throw error(400, "can't remove owner");
-	let [user] = room.members.filter(m => m.email == body.email);
-	if (!user) throw error(400, "no user with email in room");
+	if (room.ownerId == body.user) throw error(400, "can't remove owner");
+	let [user] = room.members.filter(m => m.email == body.user);
+	if (!user) throw error(400, "user not in room");
 
 	await getDB().delete(roomMembers).where(and(eq(roomMembers.userId, user.id), eq(roomMembers.roomId, room.id)));
 	await getGameRoom(room.id).refreshRoom();
