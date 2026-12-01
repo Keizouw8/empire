@@ -5,9 +5,9 @@
     import { zoom } from "d3-zoom";
 
 	interface Props {
-		focused: string | null;
-		hovering: string | null;
-		territories: MapTerritory[];
+		territories?: MapTerritory[];
+		focused?: string | null;
+		hovering?: string | null;
 		colorMap?: { [key: string]: string };
 		clickTerritory?: (event: MouseEvent, territory: string) => any;
 		hoverTerritory?: (event: PointerEvent, territory: string) => any;
@@ -15,7 +15,7 @@
 	}
 	
 	let {
-		territories, clickTerritory, hoverTerritory, contextTerritory, colorMap = {},
+		territories = [], clickTerritory, hoverTerritory, contextTerritory, colorMap = {},
 		focused = $bindable(null),
 		hovering = $bindable(null)
 	}: Props = $props();
