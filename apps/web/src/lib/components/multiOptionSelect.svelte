@@ -1,10 +1,9 @@
-<script lang="ts" module>
+<script lang="ts">
 	export interface Option {
 		text: string;
 		value: string;
 	}
-</script>
-<script lang="ts">
+	
 	let { title: defaultTitle, options: defaultOptions }: { title?: string, options?: Option[] } = $props();
 
 	let elem: HTMLDialogElement | null = $state(null);
