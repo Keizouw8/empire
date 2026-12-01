@@ -11,7 +11,7 @@ type EventMessage<T> = {
 export interface ClientPayloads {
 	ping: void;
 	echo: EchoPayload;
-	set_map: Map;
+	map_set: Map;
 };
 	
 export interface ServerPayloads {

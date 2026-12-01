@@ -25,7 +25,7 @@ export class GameRoom extends DurableObject implements ClientHandlers {
 		this.send(ws, "echo", { message: `Echo (${this.getUUID(ws)}): ${message}` });
 	}
 
-	async on_set_map(ws: WebSocket, map: Map) {
+	async on_map_set(ws: WebSocket, map: Map) {
 		if (this.getUUID(ws) != this.info.ownerId) return;
 		
 		let territoryRows = map.territories.map(t => ({

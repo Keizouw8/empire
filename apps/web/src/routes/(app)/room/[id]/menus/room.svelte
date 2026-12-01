@@ -46,7 +46,7 @@
 			try {
 				let bytes = await file.bytes();
 				let map: Map = importBytes(bytes);
-				socket?.send("set_map", map);
+				socket?.send("map_set", map);
 			} catch (e) {
 				console.error(e);
 				alert("error importing map file");
