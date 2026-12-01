@@ -2,7 +2,6 @@ export interface MapTerritory {
 	id: string;
 	name: string;
 	path: string;
-	neighbors: string[];
+	neighbors: { id: string, length: number }[];
 	population: number;
-	properties?: Record<string, any> | null;
 }

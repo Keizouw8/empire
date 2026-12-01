@@ -1,16 +1,17 @@
-<script lang="ts">
-	interface Option {
+<script lang="ts" module>
+	export interface Option {
 		text: string;
 		value: string;
 	}
-
+</script>
+<script lang="ts">
 	let { title: defaultTitle, options: defaultOptions }: { title?: string, options?: Option[] } = $props();
 
 	let elem: HTMLDialogElement | null = $state(null);
 	let title: string = $state("Choose:");
 	let options: Option[] = $state([]);
 
-	export function prompt({ title: prompt, options: optionsList }: { title?: string, options?: Option[] }){
+	export async function prompt({ title: prompt, options: optionsList }: { title?: string, options?: Option[] }){
 		if (!elem) return alert("dialog element null");
 
 		title = prompt || defaultTitle || "Choose:";
@@ -18,7 +19,7 @@
 
 		elem.showModal();
 
-		return new Promise(function(resolve){
+		return await new Promise<string | undefined>(function(resolve){
 			function closeEvent(){
 				resolve(elem?.returnValue);
 				elem?.removeEventListener("close", closeEvent);
@@ -44,6 +45,9 @@
 		display: flex;
 		flex-direction: column;
 		align-items: stretch;
+		max-width: 90vw;
+		max-height: 90vh;
+		overflow: scroll;
 	}
 	
 	.option {

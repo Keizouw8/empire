@@ -1,0 +1,20 @@
+syntax = "proto3";
+package map.v1;
+
+message Territory {
+  string id = 1;
+  string name = 2;
+  string path = 3;
+  uint32 population = 4;
+}
+
+message Edge {
+  string from = 1;
+  string to = 2;
+  float length = 3;
+}
+
+message Map {
+  repeated Territory territories = 1;
+  repeated Edge edges = 2;
+}

@@ -26,7 +26,7 @@
 	function ordinance(territory: string){
 		if(territory == focused) return 3;
 		if(territory == hovering) return 2;
-		if(neighbors.includes(territory)) return 1;
+		if(neighbors.some(n => n.id == territory)) return 1;
 		return 0;
 	}
 	
@@ -80,7 +80,7 @@
 						data-id={territory.id}
 						data-focused={territory.id == focused}
 						data-hovering={territory.id == hovering}
-						data-neighbor={neighbors.includes(territory.id)}
+						data-neighbor={neighbors.some(n => n.id == territory.id)}
 						data-color={colorMap[territory.id]}
 					></path>
 				{/each}

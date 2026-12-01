@@ -21,7 +21,9 @@
 		"db:generate:web": "bun run --filter @empire/web-db generate",
 		"db:generate:game": "bun run --filter @empire/game-db generate",
 		"db:migrate:local": "bun run --filter @empire/web-db migrate:local",
-		"db:migrate:remote": "bun run --filter @empire/web-db migrate:remote"
+		"db:migrate:remote": "bun run --filter @empire/web-db migrate:remote",
+		"format:generate": "bun run --filter @empire/map-format generate",
+		"format:lint": "bun run --filter @empire/map-format lint"
 	},
 	"devDependencies": {
 		"concurrently": "^10.0.7",

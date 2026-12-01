@@ -36,6 +36,7 @@
 		"#lib/*": "./src/lib/*"
 	},
 	"dependencies": {
+		"@empire/map-format": "workspace:*",
 		"@empire/game-db": "workspace:*",
 		"@empire/shared": "workspace:*",
 		"@empire/web-db": "workspace:*",
