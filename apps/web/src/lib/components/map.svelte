@@ -124,6 +124,6 @@
 	.background{
 		position: fixed;
 		inset: 0;
-		background: #d9d9d9;
+		background: gainsboro;
 	}
 </style>
