@@ -1,4 +1,3 @@
-
 declare const migrations: {
 	migrations: Record<string, string>;
 };

@@ -40,7 +40,7 @@ export const territoryEdges = sqliteTable("territory_edges", {
 }, (table) => [primaryKey({ columns: [table.fromId, table.toId] })]);
 
 export const empireMembers = sqliteTable("empire_members", {
-	empireId: text("empire_id").notNull().references(() => empires.id, { onDelete: "cascade" }),
+	empireId: integer("empire_id").notNull().references(() => empires.id, { onDelete: "cascade" }),
 	playerId: text("player_id").notNull().references(() => players.id, { onDelete: "cascade" })
 }, (table) => [primaryKey({ columns: [table.empireId, table.playerId] })]);
 

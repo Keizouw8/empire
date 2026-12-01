@@ -1,5 +1,5 @@
 import { type Map } from "@empire/map-format";
-import { MapTerritory } from "./game";
+import { Empire, MapTerritory } from "./game";
 
 export type ClientMessage = EventMessage<ClientPayloads>;
 export type ServerMessage = EventMessage<ServerPayloads>;
@@ -10,34 +10,40 @@ type EventMessage<T> = {
 
 export interface ClientPayloads {
 	ping: void;
-	echo: EchoPayload;
+	echo: StringPayload;
 	map_set: Map;
+	empire_create: StringPayload;
+	empire_join: NumberPayload;
+	empire_leave: NumberPayload;
 };
-	
+
 export interface ServerPayloads {
 	pong: void;
 	leave: void;
-	echo: EchoPayload;
+	message: StringPayload;
 	info: RoomInfo;
 	map: MapTerritory[];
+	empires: Empire[];
 };
 
-export interface EchoPayload {
-	message: string;
+export interface RoomInfo {
+	id: string;
+	name: string;
+	ownerId: string;
+	members: RoomMember[];
 };
-
-export type ColorsPayload = { [key: string]: string };
 
 export interface RoomMember {
 	id: string;
 	name: string;
 	email: string;
 	image: string | null;
-}
- 
-export interface RoomInfo {
-	id: string;
-	name: string;
-	ownerId: string;
-	members: RoomMember[];
-}
+};
+
+export interface StringPayload {
+	message: string;
+};
+
+export interface NumberPayload {
+	message: number;
+};

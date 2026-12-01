@@ -1,10 +1,18 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
-	let { children, title }: { children?: Snippet, title: string } = $props();
+	let { children, title, style, headingStyle, level = 2 }: {
+		children?: Snippet,
+		title: string,
+		level?: 0 | 1 | 2 | 3 | 4 | 5 | 6,
+		style?: string
+		headingStyle?: string
+	} = $props();
+
+	let headingMargins = ["1em", "calc(0.67 * 2em)", "calc(0.83 * 1.5em)", "1.17em", "calc(1.33 * 1em)", "calc(1.67 * 0.83em)", "calc(2.33 * 0.67em)"]; 
 </script>
-<details open>
+<details {style} style:--heading-margin={headingMargins[level]} open>
 	<summary>
-		<h2>{title}</h2>
+		<svelte:element this={level ? `h${level}` : "p"} style={headingStyle} class="heading">{title}</svelte:element>
 	</summary>
 	{@render children?.() }
 </details>
@@ -12,29 +20,29 @@
 	summary {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		gap: 5px;
 		cursor: default;
 		user-select: none;
 	}
 
 	summary::before {
 		content: "▶";
+		font-size: 10px;
 	}
 
-	details[open] summary::before {
+	details[open] > summary::before {
 		transform: rotate(90deg);
 	}
 
 	details {
-		margin-block: calc(0.83 * 1.5em);
+		margin-block: var(--heading-margin);
 	}
 
-	details[open] summary {
-		margin-block-end: calc(0.83 * 1.5em);
+	details[open] > summary {
+		margin-block-end: var(--heading-margin);
 	}
 
-	summary h2 {
+	summary .heading {
 		margin: 0;
 	}
-	
 </style>

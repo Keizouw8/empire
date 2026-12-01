@@ -1,11 +1,12 @@
 import { DurableObject } from "cloudflare:workers";
-import { drizzle, SQLiteDOTransaction } from "drizzle-orm/durable-sqlite";
+import { drizzle } from "drizzle-orm/durable-sqlite";
 import { migrate } from "drizzle-orm/durable-sqlite/migrator";
 import { getDB, type RoomWithMembers } from "@empire/web-db";
-import { ClientPayloads, EchoPayload, MapTerritory, ServerPayloads, type ClientMessage } from "@empire/shared";
-import { relations, migrations, territories, territoryEdges } from "@empire/game-db";
+import { ClientPayloads, StringPayload, Empire, MapTerritory, ServerPayloads, type ClientMessage, NumberPayload } from "@empire/shared";
+import { relations, migrations, territories, territoryEdges, empires, empireMembers, players } from "@empire/game-db";
 import type { Map } from "@empire/map-format";
 import { SQLiteInsertValue, SQLiteTable } from "drizzle-orm/sqlite-core";
+import { and, eq, notInArray } from "drizzle-orm";
 
 export type ClientHandlers = {
 	[K in keyof ClientPayloads as `on_${K}`]: (ctx: WebSocket, payload: ClientPayloads[K]) => any;
@@ -21,8 +22,32 @@ export class GameRoom extends DurableObject implements ClientHandlers {
 		this.send(ws, "pong");
 	}
 	
-	on_echo(ws: WebSocket, { message }: EchoPayload) {
-		this.send(ws, "echo", { message: `Echo (${this.getUUID(ws)}): ${message}` });
+	on_echo(ws: WebSocket, { message }: StringPayload) {
+		this.send(ws, "message", { message: `Echo (${this.getUUID(ws)}): ${message}` });
+	}
+
+	async on_empire_join(ws: WebSocket, { message: empireId }: NumberPayload) {
+		await this.db.insert(empireMembers).values({ empireId, playerId: this.getUUID(ws) });
+		this.broadcast("empires", await this.empires());
+	}
+	
+	async on_empire_leave(ws: WebSocket, { message: empireId }: NumberPayload) {
+		let playerId = this.getUUID(ws);
+		await this.db.update(empires).set({ ownerId: this.info.ownerId }).where(and(eq(empires.id, empireId), eq(empires.ownerId, playerId)));
+		await this.db.delete(empireMembers).where(and(eq(empireMembers.empireId, empireId), eq(empireMembers.playerId, playerId)));
+		this.broadcast("empires", await this.empires());
+	}
+
+	async on_empire_create(ws: WebSocket, { message: name }: StringPayload) {
+		let uuid = this.getUUID(ws);
+		let [empire] = await this.db.insert(empires).values({
+			name, ownerId: uuid
+		}).returning({ id: empires.id });
+		await this.db.insert(empireMembers).values({
+			playerId: uuid,
+			empireId: empire.id
+		});
+		this.broadcast("empires", await this.empires());
 	}
 
 	async on_map_set(ws: WebSocket, map: Map) {
@@ -55,6 +80,17 @@ export class GameRoom extends DurableObject implements ClientHandlers {
 		let updated = await this.d1.query.rooms.findFirst({ where: { id: this.info.id }, with: { members: true } });
 		if (!updated) return await this.destroy();
 		this.info = updated;
+		
+		let members = updated.members.map(m => m.id);
+		let existingPlayers = await this.db.select({ id: players.id }).from(players);
+		let existingIds = new Set(existingPlayers.map(p => p.id));
+		let newPlayers = members.filter(id => !existingIds.has(id)).map(id => ({ id }));
+		
+		this.db.transaction(tx => {
+			tx.delete(players).where(notInArray(players.id, members)).run();
+			this.insertInChunks(tx, players, newPlayers);
+		});
+
 		for (let ws of this.ctx.getWebSockets()) {
 			let uuid = this.getUUID(ws);
 			if (!updated.members.some(m => m.id == uuid)) {
@@ -73,6 +109,7 @@ export class GameRoom extends DurableObject implements ClientHandlers {
 			this.d1 = getDB(env.d1);
 			this.info = (await this.d1.query.rooms.findFirst({ where: { id: ctx.id.name }, with: { members: true } }))!;
 			migrate(this.db, migrations);
+			this.refreshRoom();
 		});
 	}
 
@@ -91,6 +128,7 @@ export class GameRoom extends DurableObject implements ClientHandlers {
 		const { 0: client, 1: server } = new WebSocketPair();
 		this.ctx.acceptWebSocket(server, [userId]);
 		this.send(server, "map", await this.gameMap());
+		this.send(server, "empires", await this.empires());
 		return new Response(null, { status: 101, webSocket: client });
 	}
 
@@ -99,7 +137,12 @@ export class GameRoom extends DurableObject implements ClientHandlers {
 		if (!uuid) return;
 		let message: ClientMessage = JSON.parse(msg);
 		let handler = this[`on_${message.event}`];
-		if (typeof handler == "function") handler.call(this, ws, message.payload as any);
+		if (typeof handler != "function") return;
+		try {
+			handler.call(this, ws, message.payload as any);
+		} catch(e: any) {
+			this.send(ws, "message", { message: `Error: ${e}` });
+		}
 	}
 
 	webSocketClose(ws: WebSocket, code: number, reason: string) {
@@ -125,6 +168,14 @@ export class GameRoom extends DurableObject implements ClientHandlers {
 			neighbors: neighbors.map(({ length, toId }) => ({ length, id: toId })),
 			population, ...rest
 		}));
+	}
+
+	private async empires(): Promise<Empire[]> {
+		return (await this.db.query.empires.findMany({
+			with: {
+				members: true
+			}
+		})).map(({ members, ...empire }) => ({ members: members.map(m => m.id), ...empire }));
 	}
 
 	private async boardState() {

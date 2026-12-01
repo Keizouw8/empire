@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { dev } from "$app/env";
 	
-	import { type MapTerritory, type RoomInfo } from "@empire/shared";
+	import { type Empire, type MapTerritory, type RoomInfo } from "@empire/shared";
     import Socket from "#lib/socket/socket.js";
     
 	import Spinner from "#lib/components/spinner.svelte";
@@ -19,6 +19,10 @@
 	let roomInfo: RoomInfo = $state(data.room);
 	let user = $derived(data.user);
 	let territories: MapTerritory[] = $state([]);
+	let empires: Empire[] = $state([]);
+
+	let membersMap = $derived(new Map(roomInfo.members.map(m => [m.id, m])));
+	let territoriesMap = $derived(new Map(territories.map(t => [t.id, t])));
 	
 	let socket: Socket | null = $state(null);
 	let isConnected = $derived(socket != null);
@@ -27,10 +31,11 @@
 		let ws = new Socket(dev ? `http://localhost:8787/${data.room.id}?userId=${data.user.id}` : `/room/${data.room.id}/ws`)
 			.onopen(s => socket = s)
 			.onclose(() => socket = null)
-			.on("map", (map) => territories = map)
+			.on("map", t => territories = t)
+			.on("empires", e => empires = e)
 			.on("leave", () => window.location.href = "/")
 			.on("info", info => roomInfo = info)
-			.on("echo", ({ message }) => console.log(message))
+			.on("message", ({ message }) => [console.log, alert].map(f => f(message)))
 			.on("pong", () => console.log("pong"));
 		return () => ws.close();
 	});
@@ -42,12 +47,12 @@
 </script>
 <GameMap {territories} />
 <FloatingMenu globalClasses="top left" menuStyles="max-height: calc(100vh - 40px)" collapsable={true}>
-	<Room {user} {roomInfo} {socket} />
+	<Room {socket} {user} {roomInfo} />
 	<CollapsableMenu title="members">
 		<Members {user} {roomInfo} />
 	</CollapsableMenu>
 	<CollapsableMenu title="empires">
-		<Empires {user} {roomInfo} {socket} />
+		<Empires {socket} {user} {roomInfo} {empires} {membersMap} />
 	</CollapsableMenu>
 </FloatingMenu>
 {#if !isConnected}
