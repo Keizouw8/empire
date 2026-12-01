@@ -1,9 +1,11 @@
 import { DurableObject } from "cloudflare:workers";
-import { drizzle } from "drizzle-orm/durable-sqlite";
+import { drizzle, SQLiteDOTransaction } from "drizzle-orm/durable-sqlite";
 import { migrate } from "drizzle-orm/durable-sqlite/migrator";
 import { getDB, type RoomWithMembers } from "@empire/web-db";
-import { ClientPayloads, EchoPayload, ServerPayloads, type ClientMessage } from "@empire/shared";
-import { relations, migrations } from "@empire/game-db";
+import { ClientPayloads, EchoPayload, MapTerritory, ServerPayloads, type ClientMessage } from "@empire/shared";
+import { relations, migrations, territories, territoryEdges } from "@empire/game-db";
+import type { Map } from "@empire/map-format";
+import { SQLiteInsertValue, SQLiteTable } from "drizzle-orm/sqlite-core";
 
 export type ClientHandlers = {
 	[K in keyof ClientPayloads as `on_${K}`]: (ctx: WebSocket, payload: ClientPayloads[K]) => any;
@@ -14,13 +16,39 @@ export class GameRoom extends DurableObject implements ClientHandlers {
 	info!: RoomWithMembers;
 	d1!: ReturnType<typeof getDB>;
 	db = drizzle(this.ctx.storage, { relations });
-
+	
 	on_ping(ws: WebSocket) {
 		this.send(ws, "pong");
 	}
 	
 	on_echo(ws: WebSocket, { message }: EchoPayload) {
 		this.send(ws, "echo", { message: `Echo (${this.getUUID(ws)}): ${message}` });
+	}
+
+	async on_set_map(ws: WebSocket, map: Map) {
+		if (this.getUUID(ws) != this.info.ownerId) return;
+		
+		let territoryRows = map.territories.map(t => ({
+			id: t.id,
+			name: t.name,
+			path: t.path,
+			population: t.population,
+			maxPopulation: t.population
+		}));
+		
+		let edgeRows = map.edges.map(e => ({
+			fromId: e.from,
+			toId: e.to,
+			length: e.length
+		}));
+
+		this.db.transaction((tx) => {
+			tx.delete(territories).run();
+			this.insertInChunks(tx, territories, territoryRows);
+			this.insertInChunks(tx, territoryEdges, edgeRows);
+		});
+		
+		this.broadcast("map", await this.gameMap());
 	}
 
 	async refreshRoom() {
@@ -34,7 +62,7 @@ export class GameRoom extends DurableObject implements ClientHandlers {
 				ws.close(1000, "Removed from room");
 				continue;
 			}
-			this.send(ws, "info", { info: updated });
+			this.send(ws, "info", updated);
 		}
 	}
 	
@@ -62,10 +90,11 @@ export class GameRoom extends DurableObject implements ClientHandlers {
 		if (!this.info.members.some(m => m.id == userId)) return new Response("user not in room", { status: 401 });
 		const { 0: client, 1: server } = new WebSocketPair();
 		this.ctx.acceptWebSocket(server, [userId]);
+		this.send(server, "map", await this.gameMap());
 		return new Response(null, { status: 101, webSocket: client });
 	}
 
-	async webSocketMessage(ws: WebSocket, msg: string) {
+	webSocketMessage(ws: WebSocket, msg: string) {
 		let [uuid] = this.ctx.getTags(ws);
 		if (!uuid) return;
 		let message: ClientMessage = JSON.parse(msg);
@@ -73,8 +102,50 @@ export class GameRoom extends DurableObject implements ClientHandlers {
 		if (typeof handler == "function") handler.call(this, ws, message.payload as any);
 	}
 
-	async webSocketClose(ws: WebSocket, code: number, reason: string) {
+	webSocketClose(ws: WebSocket, code: number, reason: string) {
 		console.log(`${this.getUUID(ws)} left with code ${code}: ${reason}`);
+	}
+
+	private async gameMap(): Promise<MapTerritory[]> {
+		return (await this.db.query.territories.findMany({
+			columns: {
+				id: true,
+				name: true,
+				maxPopulation: true,
+				path: true,
+			},
+			with: {
+				neighbors: {
+					columns: {
+						fromId: false
+					}
+				}
+			}
+		})).map(({ maxPopulation: population, neighbors, ...rest }) => ({
+			neighbors: neighbors.map(({ length, toId }) => ({ length, id: toId })),
+			population, ...rest
+		}));
+	}
+
+	private async boardState() {
+		return await this.db.query.territories.findMany({
+			columns: {
+				path: false,
+			},
+			with: {
+				neighbors: {
+					columns: {
+						fromId: false
+					}
+				}
+			}
+		});
+	}
+
+	private getUUID(ws: WebSocket) {
+		let [uuid] = this.ctx.getTags(ws);
+		if (!uuid) throw new Error("No UUID");
+		return uuid;
 	}
 
 	private send<E extends keyof ServerPayloads>(
@@ -91,31 +162,17 @@ export class GameRoom extends DurableObject implements ClientHandlers {
 	) {
 		this.ctx.getWebSockets().forEach(ws => this.send(ws, event, payload as any));
 	}
-
-	private getUUID(ws: WebSocket) {
-		let [uuid] = this.ctx.getTags(ws);
-		if (!uuid) throw new Error("No UUID");
-		return uuid;
-	}
 	
+	private async insertInChunks<T extends SQLiteTable>(tx: Parameters<Parameters<typeof this.db.transaction>[0]>[0], table: T, rows: SQLiteInsertValue<T>[], chunkSize: number = 10) {
+		for (let i = 0; i < rows.length; i += chunkSize) {
+			tx.insert(table).values(rows.slice(i, i + chunkSize)).run();
+		}
+	}
+
 	private async destroy() {
 		this.broadcast("leave");
 		await this.ctx.storage.deleteAlarm();
 		this.ctx.getWebSockets().forEach(ws => ws.close(1000, "room deleted"));
 		await this.ctx.storage.deleteAll();
-	}
-
-	private async boardState() {
-		return await this.db.query.territories.findMany({
-			with: {
-				neighbors: {
-					columns: { length: true },
-					with: { territory: true }
-				},
-				armies: {
-					with: { empire: true }
-				}
-			}
-		});
 	}
 }

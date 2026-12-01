@@ -16,6 +16,7 @@
 	"dependencies": {
 		"@empire/shared": "workspace:*",
 		"@empire/web-db": "workspace:*",
+		"@empire/map-format": "workspace:*",
 		"@empire/game-db": "workspace:*",
 		"drizzle-orm": "^1.0.0-rc.5"
 	},

@@ -3,7 +3,7 @@
     import multiOptionSelect from "#lib/multiOptionSelect.ts";
     import type { RoomInfo } from "@empire/shared";
 
-    let { user, roomInfo }: { user: any, roomInfo: RoomInfo } = $props();
+    let { user, roomInfo }: { user: App.Locals["user"], roomInfo: RoomInfo } = $props();
    
 	let isOwner = $derived(roomInfo.ownerId == user.id);
 

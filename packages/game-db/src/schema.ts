@@ -19,7 +19,8 @@ export const territories = sqliteTable("territories", {
 	name: text("name").notNull(),
 	path: text("string").notNull(),
 	population: integer("population").notNull().default(1),
-	maxPopulation: integer("max_population").notNull().default(1)
+	maxPopulation: integer("max_population").notNull().default(1),
+	empireId: integer("empire_id")
 });
 export type Territory = typeof territories.$inferSelect;
 
@@ -43,12 +44,7 @@ export const empireMembers = sqliteTable("empire_members", {
 	playerId: text("player_id").notNull().references(() => players.id, { onDelete: "cascade" })
 }, (table) => [primaryKey({ columns: [table.empireId, table.playerId] })]);
 
-export const empireTerritories = sqliteTable("empire_territories", {
-	empireId: text("empire_id").notNull().references(() => empires.id, { onDelete: "cascade" }),
-	territoryId: text("territory_id").notNull().references(() => territories.id, { onDelete: "cascade" })
-}, (table) => [primaryKey({ columns: [table.empireId, table.territoryId] })]);
-
-export const relations = defineRelations({ players, empires, armies, territories, empireMembers, empireTerritories, territoryEdges }, (r) => ({
+export const relations = defineRelations({ players, empires, armies, territories, empireMembers, territoryEdges }, (r) => ({
 	players: {
 		empires: r.many.empires({
 			from: r.players.id.through(r.empireMembers.playerId),
@@ -64,10 +60,7 @@ export const relations = defineRelations({ players, empires, armies, territories
 			from: r.empires.id.through(r.empireMembers.empireId),
 			to: r.players.id.through(r.empireMembers.playerId)
 		}),
-		territories: r.many.territories({
-			from: r.empires.id.through(r.empireTerritories.empireId),
-			to: r.territories.id.through(r.empireTerritories.territoryId)
-		}),
+		territories: r.many.territories(),
 		armies: r.many.armies()
 	},
 	territories: {
@@ -75,7 +68,11 @@ export const relations = defineRelations({ players, empires, armies, territories
 			from: r.territories.id,
 			to: r.territoryEdges.fromId
 		}),
-		armies: r.many.armies()
+		armies: r.many.armies(),
+		empire: r.one.empires({
+			from: r.territories.empireId,
+			to: r.empires.id
+		})
 	},
 	armies: {
 		empire: r.one.empires({
