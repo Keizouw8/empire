@@ -16,16 +16,16 @@
 	}
 	
 	let {
-			children,
-			collapsable=false,
-			collapsed=$bindable(false),
-			hidden: globalHidden,
-			globalClasses="",
-			menuClasses="",
-			buttonClasses="",
-			globalStyles="",
-			menuStyles="",
-			buttonStyles=""
+		children,
+		collapsable=false,
+		collapsed=$bindable(false),
+		hidden: globalHidden,
+		globalClasses="",
+		menuClasses="",
+		buttonClasses="",
+		globalStyles="",
+		menuStyles="",
+		buttonStyles=""
 	}: Props = $props();
 </script>
 {#if children}
@@ -56,6 +56,8 @@
 		background: white;
 		outline: black solid 2px;
 		padding: 10px;
-		max-width: 400px;
+		max-width: min(calc(50vw - 40px), 400px);
+		max-height: calc(50vh - 40px);
+		overflow: scroll;
 	}
 </style>

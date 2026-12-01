@@ -1,16 +1,21 @@
 <script lang="ts">
+    import { SvelteMap } from "svelte/reactivity";
 	import * as topojson from "topojson-client";
 	import type { Topology, GeometryCollection } from "topojson-specification";
 	import type { FeatureCollection, Feature, Polygon, MultiPolygon } from "geojson";
 	
 	import "#lib/styles/global.css";
-	import Map from "#lib/components/map.svelte";
+	import GameMap from "#lib/components/map.svelte";
 	import FloatingMenu from "#lib/components/floatingMenu.svelte";
+	import ContextMenu, { type Option } from "#lib/components/contextMenu.svelte";
 	import type { MapTerritory } from "@empire/shared";
 
+	let contextMenu: ContextMenu | undefined = $state();
+	
 	let territories: MapTerritory[] = $state([]);
-	let focused: MapTerritory | null = $state(null);
-	let hovering: MapTerritory | null = $state(null);
+	let territoriesMap = $derived(new SvelteMap(territories.map(t => [t.id, t])));
+	let focused: string | null = $state(null);
+	let hovering: string | null = $state(null);
 
 	let mode = $state(0); // 0: idle, 1: topojson, 2: map;
 
@@ -33,6 +38,12 @@
 	let idColumn = $state("");
 	let nameColumn = $state("");
 	let populationColumn = $state("");
+
+	$effect(function(){
+		idColumn;
+		focused = null;
+		hovering = null;
+	});
 
 	async function importTopoJSON(){
 		let file = (document.getElementById("topojson") as HTMLInputElement).files?.[0];
@@ -70,8 +81,9 @@
 					path,
 					id: properties?.[idColumn] ?? feature?.id ?? `${i}`,
 					name: properties?.[nameColumn] ?? `Territory ${i}`,
-					population: properties?.[populationColumn] ?? 1,
-					neighbors: neighbors[i] ? neighbors[i].map(n => geojson.features[n].properties?.[idColumn] ?? geojson.features[n]?.id ?? `${n}`) : []
+					population: properties?.[populationColumn] || 1,
+					neighbors: neighbors[i] ? neighbors[i].map(n => geojson.features[n].properties?.[idColumn] ?? geojson.features[n]?.id ?? `${n}`) : [],
+					properties
 				}];
 			});
 		}
@@ -87,8 +99,51 @@
 		territoriesGroup = "";
 		mode = 0;
 	}
+
+	function deleteTerritory(territory: string){
+		alert(territory);
+	}
+
+	function addNeighbor(territory: string, undirected = true){
+		if(!focused) return;
+		territoriesMap.get(focused)!.neighbors.push(territory);
+		if(undirected && !territoriesMap.get(territory)!.neighbors.includes(focused)) territoriesMap.get(territory)!.neighbors.push(focused);
+	}
+
+	function removeNeighbor(territory: string, undirected = true){
+		if(!focused) return;
+		let focusedNeighborhood = territoriesMap.get(focused)!.neighbors;
+		focusedNeighborhood.splice(focusedNeighborhood.indexOf(territory), 1);
+		if(!undirected) return;
+		let neighborhood = territoriesMap.get(territory)!.neighbors;
+		let i = neighborhood.indexOf(focused);
+		if(i != -1) neighborhood.splice(i, 1);
+	}
 </script>
-<Map bind:focused={focused} bind:hovering={hovering} {territories} />
+<ContextMenu bind:this={contextMenu} />
+<GameMap {territories} bind:focused={focused} bind:hovering={hovering}
+	contextTerritory={function(e, territory){
+		let options: Option[][] = [
+			[ { text: "delete territory", handler: deleteTerritory, value: territory } ]
+		];
+		if(focused && focused != territory){
+			let alreadyNeighbors = territoriesMap.get(focused)?.neighbors.includes(territory);
+			options.push([
+				{
+					text: `${alreadyNeighbors ? "remove" : "add"} undirected neighbor`,
+					handler: alreadyNeighbors ? removeNeighbor : addNeighbor,
+					value: territory
+				},
+				{
+					text: `${alreadyNeighbors ? "remove" : "add"} directed neighbor`,
+					handler: (t: string) => (alreadyNeighbors ? removeNeighbor : addNeighbor)(t, false),
+					value: territory
+				}
+			]);
+		}
+		contextMenu?.spawnMenu(e, options);
+	}}
+/>
 <FloatingMenu globalClasses="top left" collapsable={true}>
 	<h1>map editor</h1>
 	{#if mode == 0}
@@ -132,22 +187,71 @@
 	{/if}
 </FloatingMenu>
 {#if focused}
+	{@const territory = territoriesMap.get(focused)! }
 	<FloatingMenu globalClasses="top right">
-		<h2>{focused.name}</h2>
-		<i>{focused.id}</i>
-		<h3>Population</h3>
-		<p>{focused.population}</p>
-		<h3>neighbors</h3>
-		<span>{focused.neighbors.map(n => territories.find(t => t.id == n)?.name).join(", ")}</span>
+		<h2>{territory.name}</h2>
+		<i>{territory.id}</i>
+		<h3>properties</h3>
+		<h4>name</h4>
+		<input bind:value={
+			() => territory.name,
+			(value: string) => { territory.name = value; }
+		} />
+		<h4>id</h4>
+		<input bind:value={
+			() => territory.id,
+			(value: string) => {
+				if (!value) value = "territory";
+				territory.id = value;
+				focused = value;
+			}
+		} />
+		<h4>population</h4>
+		<input type="number" bind:value={
+			() => territory.population,
+			(value: number) => { territory.population = value; }
+		}/>
+		<h4>neighbors</h4>
+		<span>{territory.neighbors.map(n => territories.find(t => t.id == n)?.name).join(", ")}</span>
+		{#if territory.properties}
+			<h3>metadata</h3>
+			<table>
+				<thead>
+					<tr>
+						<th>key</th>
+						<th>value</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each Object.entries(territory.properties) as [key, value]}
+						<tr>
+							<td>{key}</td>
+							<td data-number={typeof value == "number"}>{value}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		{/if}
 	</FloatingMenu>
 {/if}
 {#if hovering}
+	{@const territory = territoriesMap.get(hovering)! }
 	<FloatingMenu globalClasses="bottom right">
-		<h2>{hovering.name}</h2>
-		<i>{hovering.id}</i>
+		<h2>{territory.name}</h2>
+		<i>{territory.id}</i>
 		<h3>Population</h3>
-		<p>{hovering.population}</p>
+		<p>{territory.population}</p>
 		<h3>neighbors</h3>
-		<span>{hovering.neighbors.map(n => territories.find(t => t.id == n)?.name).join(", ")}</span>
+		<span>{territory.neighbors.map(n => territories.find(t => t.id == n)?.name).join(", ")}</span>
 	</FloatingMenu>
 {/if}
+<style>
+	table, th, td {
+		border: 1px solid black;
+		border-collapse: collapse;
+	}
+	
+	td[data-number=true] {
+		text-align: right;
+	}
+</style>

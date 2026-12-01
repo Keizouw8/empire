@@ -1,7 +1,7 @@
 <script lang="ts">
-	export interface Option {
-		text: string
-		value: string
+	interface Option {
+		text: string;
+		value: string;
 	}
 
 	let { title: defaultTitle, options: defaultOptions }: { title?: string, options?: Option[] } = $props();

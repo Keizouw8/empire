@@ -4,4 +4,5 @@ export interface MapTerritory {
 	path: string;
 	neighbors: string[];
 	population: number;
+	properties?: Record<string, any> | null;
 }
