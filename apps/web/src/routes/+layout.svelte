@@ -3,6 +3,7 @@
 	import type { LayoutProps } from "./$types";
 
 	import FloatingModal from "#lib/components/floatingModal.svelte";
+	import ContextMenu from "#lib/components/contextMenu.svelte";
 	
 	let { children }: LayoutProps = $props();
 </script>
@@ -12,6 +13,7 @@
 </svelte:head>
 {@render children()}
 <FloatingModal />
+<ContextMenu />
 <style>
 	:global(html:has(body[inert])){
 		cursor: wait;

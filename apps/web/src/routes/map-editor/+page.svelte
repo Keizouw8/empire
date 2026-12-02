@@ -4,15 +4,13 @@
 	import type { Topology, GeometryCollection } from "topojson-specification";
 	import type { FeatureCollection, Feature, Polygon, MultiPolygon } from "geojson";
 	
-	import "#lib/styles/global.css";
-	import GameMap from "#lib/components/map.svelte";
-	import FloatingMenu from "#lib/components/floatingMenu.svelte";
-	import ContextMenu, { type Option } from "#lib/components/contextMenu.svelte";
 	import type { MapTerritory } from "@empire/shared";
 	import { exportBytes, importBytes, type Territory, type Edge, type Map } from "@empire/map-format";
-    import multiOptionSelect from "#lib/multiOptionSelect.ts";
 
-	let contextMenu: ContextMenu | undefined = $state();
+	import GameMap from "#lib/components/map.svelte";
+    import multiOptionSelect from "#lib/multiOptionSelect.ts";
+	import FloatingMenu from "#lib/components/floatingMenu.svelte";
+	import { spawnMenu, type Option } from "#lib/components/contextMenu.svelte";
 	
 	let territories: (MapTerritory & { properties?: Record<string, any> | null })[] = $state([]);
 	let territoriesMap = $derived(new SvelteMap(territories.map(t => [t.id, t])));
@@ -160,7 +158,6 @@
 		URL.revokeObjectURL(a.href);
 	}
 </script>
-<ContextMenu bind:this={contextMenu} />
 <GameMap {territories} bind:focused={focused} bind:hovering={hovering}
 	contextTerritory={function(e, territory){
 		let options: Option[][] = [
@@ -181,7 +178,7 @@
 				}
 			]);
 		}
-		contextMenu?.spawnMenu(e, options);
+		spawnMenu(e, options);
 	}}
 />
 <FloatingMenu globalClasses="top left" collapsable={true}>

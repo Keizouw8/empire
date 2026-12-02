@@ -1,5 +1,5 @@
 import { type Map } from "@empire/map-format";
-import { Empire, MapTerritory } from "./game";
+import type { Empire, MapTerritory } from "./game";
 
 export type ClientMessage = EventMessage<ClientPayloads>;
 export type ServerMessage = EventMessage<ServerPayloads>;

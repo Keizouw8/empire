@@ -1,5 +1,4 @@
 <script lang="ts">
-    import ProfilePicture from "#lib/components/profilePicture.svelte";
     import multiOptionSelect from "#lib/multiOptionSelect.ts";
     import type { RoomInfo } from "@empire/shared";
 

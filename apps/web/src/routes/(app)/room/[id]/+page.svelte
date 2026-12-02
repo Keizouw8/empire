@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { dev } from "$app/env";
 	
-	import { type Empire, type MapTerritory, type RoomInfo } from "@empire/shared";
+	import type { Empire, MapTerritory, RoomInfo } from "@empire/shared";
     import Socket from "#lib/socket/socket.js";
     
 	import Spinner from "#lib/components/spinner.svelte";

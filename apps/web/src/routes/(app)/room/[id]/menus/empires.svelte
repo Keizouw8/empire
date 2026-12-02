@@ -4,6 +4,7 @@
 	
 	import CollapsableMenu from "#lib/components/collapsableMenu.svelte";
 	import UserSpan from "#lib/components/userSpan.svelte";
+    import { spawnMenu, type Option } from "#lib/components/contextMenu.svelte";
 
 	interface Props {
 		socket: Socket | null;
@@ -25,12 +26,22 @@
 </script>
 <button onclick={createEmpire}>create empire</button>
 {#each empires as empire}
-	<CollapsableMenu title={empire.name} headingStyle="color: {empire.color}" level={3} >
-		<p>owner:
+	<CollapsableMenu title={empire.name} headingStyle="color: {empire.color}" level={3} oncontextmenu={function(e){
+		let options: Option[][] = [];
+		if(empire.members.includes(user.id)) options.push([{ text: "leave", handler: () => socket?.send("empire_leave", { message: empire.id }) }]);
+		else options.push([{ text: "join", handler: () => socket?.send("empire_join", { message: empire.id }) }]);
+		if(empire.ownerId == user.id || roomInfo.ownerId == user.id) options.push([
+			{ text: "transfer ownership", handler: () => {} },
+			{ text: "rename", handler: () => {} },
+			{ text: "delete", handler: () => {} }
+		]);
+		spawnMenu(e, options);
+	}}>
+		<p>emperor:
 			{#if empire.ownerId}
 				<UserSpan user={membersMap.get(empire.ownerId)!} uuid={user.id} />
 			{:else}
-				<i>vacant</i>
+				<button>claim</button>
 			{/if}
 		</p>
 		<p>color: <input type="color" bind:value={empire.color}></p>
@@ -43,11 +54,6 @@
 					nobody
 				{/each}
 			</p>
-			{#if empire.members.includes(user.id)}
-				<button onclick={() => socket?.send("empire_leave", { message: empire.id })}>leave</button>
-			{:else}
-				<button onclick={() => socket?.send("empire_join", { message: empire.id })}>join</button>
-			{/if}
 		</CollapsableMenu>
 	</CollapsableMenu>
 {/each}

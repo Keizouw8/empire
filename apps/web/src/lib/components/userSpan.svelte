@@ -20,9 +20,6 @@
 	</div>
 {/snippet}
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<span onpointerover={() => showModal(modal)} onpointerleave={() => hideModal(modal)} >
+<span onpointerover={() => showModal(modal)} onpointerleave={() => hideModal(modal)} style="text-decoration: {user.id == uuid ? "underline" : "none"}" >
 	{user.name}
-	{#if user.id == uuid}
-		(you)
-	{/if}
 </span>

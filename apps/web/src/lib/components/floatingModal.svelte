@@ -18,18 +18,18 @@
 	}
 </script>
 <script lang="ts">
-	let mousePos = $state({ x: 0, y: 0 });
+	let pos = $state({ x: 0, y: 0 });
 	
 	function onpointermove(e: PointerEvent){
-		mousePos.x = e.clientX;
-		mousePos.y = e.clientY;
+		pos.x = e.clientX;
+		pos.y = e.clientY;
 	}
 </script>
 <svelte:window {onpointermove} />
 {#if active.content}
 	<div
 		class="floating-modal"
-		style:transform="translate(clamp(0px, {mousePos.x}px, calc(100vw - 100%)), clamp(0px, {mousePos.y}px, calc(100vh - 100%)))"
+		style:transform="translate(clamp(0px, {pos.x}px, calc(100vw - 100%)), clamp(0px, {pos.y}px, calc(100vh - 100%)))"
 		style={active.style}
 	>
 		{@render active.content?.() }

@@ -4,22 +4,19 @@
 		handler: Function;
 		value?: any;
 	}
-</script>
-<script lang="ts">
+
 	let open = $state(false);
 	let options: Option[][] = $state([]);
-	let mousePos = $state({ x: 0, y: 0 });
-	let dimensions = $state({ width: 0, height: 0 });
-	let windowDimensions = $state({ width: 0, height: 0 });
-	let pos = $derived({ x: Math.min(mousePos.x, windowDimensions.width - dimensions.width), y: Math.min(mousePos.y, windowDimensions.height - dimensions.height) });
-	
+	let pos = $state({ x: 0, y: 0 });
+
 	export function spawnMenu(event: MouseEvent, optionsList: Option[][]){
 		event?.preventDefault();
 		options = optionsList;
-		mousePos = { x: event.clientX, y: event.clientY };
+		pos = { x: event.clientX, y: event.clientY };
 		open = true;
 	}
-
+</script>
+<script lang="ts">
 	function onkeydown(e: KeyboardEvent){
 		if(open && e.key == "Escape") close();
 	}
@@ -35,11 +32,11 @@
 		options = [];
 	}
 </script>
-<svelte:window bind:innerWidth={windowDimensions.width} bind:innerHeight={windowDimensions.height} {onkeydown} />
+<svelte:window {onkeydown} />
 {#if open}
 	<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
 	<div class="backdrop" onclick={exit} oncontextmenu={exit}></div>
-	<ul class="contextMenu" style="top: {pos.y}px; left: {pos.x}px" bind:offsetWidth={dimensions.width} bind:offsetHeight={dimensions.height}>
+	<ul class="contextMenu" style:transform="translate(clamp(0px, {pos.x}px, calc(100vw - 100%)), clamp(0px, {pos.y}px, calc(100vh - 100%)))">
 		{#each options as optionsSection, i}
 			{#if i > 0} <hr> {/if}
 			{#each optionsSection as option}
@@ -62,8 +59,10 @@
 		padding-bottom: 10px;
 		list-style: none;
 		background: white;
-		border: solid 1px black;
+		border: solid 2px black;
 		z-index: 1000;
+		top: 0;
+		left: 0;
 	}
 
 	.backdrop{
