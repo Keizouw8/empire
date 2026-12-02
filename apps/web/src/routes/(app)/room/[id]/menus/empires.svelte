@@ -3,6 +3,7 @@
 	import type { Empire, RoomInfo, RoomMember } from "@empire/shared";
 	
 	import CollapsableMenu from "#lib/components/collapsableMenu.svelte";
+	import UserSpan from "#lib/components/userSpan.svelte";
 
 	interface Props {
 		socket: Socket | null;
@@ -25,14 +26,19 @@
 <button onclick={createEmpire}>create empire</button>
 {#each empires as empire}
 	<CollapsableMenu title={empire.name} headingStyle="color: {empire.color}" level={3} >
-		<p>owner: {empire.ownerId ? membersMap.get(empire.ownerId)?.name : "<vacant>"}</p>
+		<p>owner:
+			{#if empire.ownerId}
+				<UserSpan user={membersMap.get(empire.ownerId)!} uuid={user.id} />
+			{:else}
+				<i>vacant</i>
+			{/if}
+		</p>
 		<p>color: <input type="color" bind:value={empire.color}></p>
 		<CollapsableMenu title="members" level={4}>
 			<p>
 				{#each empire.members as member, i}
 					{#if i} , {/if}
-					{membersMap.get(member)?.name}
-					{#if member == user.id} (you) {/if}
+					<UserSpan user={membersMap.get(member)!} uuid={user.id} />
 				{:else}
 					nobody
 				{/each}

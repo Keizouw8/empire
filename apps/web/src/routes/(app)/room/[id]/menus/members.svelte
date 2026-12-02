@@ -3,6 +3,8 @@
     import multiOptionSelect from "#lib/multiOptionSelect.ts";
     import type { RoomInfo } from "@empire/shared";
 
+    import UserSpan from "#lib/components/userSpan.svelte";
+    
     let { user, roomInfo }: { user: App.Locals["user"], roomInfo: RoomInfo } = $props();
    
 	let isOwner = $derived(roomInfo.ownerId == user.id);
@@ -71,18 +73,11 @@
 	<button onclick={transferOwnership}>transfer ownership</button>
 	<button onclick={addMember}>add member</button>
 	<button onclick={kickMember}>kick member</button>
+	<br><br>
 {/if}
-{#each roomInfo.members as member}
-	<div style="display: flex; align-items: center;">
-		<ProfilePicture user={member} />
-		<span>
-			{member.name}
-			{#if member.id == user.id}
-				(you)
-			{/if}
-			{#if member.id == roomInfo.ownerId}
-				👑
-			{/if}
-		</span>
-	</div>
-{/each}
+<div>
+	{#each roomInfo.members as member, i}
+		{#if i} , {/if}
+		<UserSpan user={member} uuid={user.id} />
+	{/each}
+</div>

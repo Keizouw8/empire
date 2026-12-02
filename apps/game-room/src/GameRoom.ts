@@ -30,10 +30,10 @@ export class GameRoom extends DurableObject implements ClientHandlers {
 		await this.db.insert(empireMembers).values({ empireId, playerId: this.getUUID(ws) });
 		this.broadcast("empires", await this.empires());
 	}
-	
+
 	async on_empire_leave(ws: WebSocket, { message: empireId }: NumberPayload) {
 		let playerId = this.getUUID(ws);
-		await this.db.update(empires).set({ ownerId: this.info.ownerId }).where(and(eq(empires.id, empireId), eq(empires.ownerId, playerId)));
+		await this.db.update(empires).set({ ownerId: null }).where(and(eq(empires.id, empireId), eq(empires.ownerId, playerId)));
 		await this.db.delete(empireMembers).where(and(eq(empireMembers.empireId, empireId), eq(empireMembers.playerId, playerId)));
 		this.broadcast("empires", await this.empires());
 	}
