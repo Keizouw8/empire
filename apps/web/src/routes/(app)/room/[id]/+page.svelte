@@ -2,7 +2,7 @@
 	import { dev } from "$app/env";
 	
 	import type { Empire, MapTerritory, RoomInfo } from "@empire/shared";
-    import Socket from "#lib/socket/socket.js";
+    import RoomSocket from "#lib/socket/roomSocket.ts";
     
 	import Spinner from "#lib/components/spinner.svelte";
     import GameMap from "#lib/components/map.svelte";
@@ -24,11 +24,11 @@
 	let membersMap = $derived(new Map(roomInfo.members.map(m => [m.id, m])));
 	let territoriesMap = $derived(new Map(territories.map(t => [t.id, t])));
 	
-	let socket: Socket | null = $state(null);
+	let socket: RoomSocket | null = $state(null);
 	let isConnected = $derived(socket != null);
 
 	$effect(function(){
-		let ws = new Socket(dev ? `http://localhost:8787/${data.room.id}?userId=${data.user.id}` : `/room/${data.room.id}/ws`)
+		let ws = new RoomSocket(dev ? `http://localhost:8787/${data.room.id}?userId=${data.user.id}` : `/room/${data.room.id}/ws`)
 			.onopen(s => socket = s)
 			.onclose(() => socket = null)
 			.on("map", t => territories = t)

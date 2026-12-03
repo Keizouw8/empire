@@ -2,11 +2,11 @@ import { DurableObject } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/durable-sqlite";
 import { migrate } from "drizzle-orm/durable-sqlite/migrator";
 import { getDB, type RoomWithMembers } from "@empire/web-db";
-import { ClientPayloads, StringPayload, Empire, MapTerritory, ServerPayloads, type ClientMessage, NumberPayload } from "@empire/shared";
+import type { ClientPayloads, StringPayload, Empire, MapTerritory, ServerPayloads, ClientMessage, NumberPayload, EmpireInfoPayload, EmpireTransferPayload } from "@empire/shared";
 import { relations, migrations, territories, territoryEdges, empires, empireMembers, players } from "@empire/game-db";
 import type { Map } from "@empire/map-format";
 import { SQLiteInsertValue, SQLiteTable } from "drizzle-orm/sqlite-core";
-import { and, eq, notInArray } from "drizzle-orm";
+import { and, eq, isNull, notInArray } from "drizzle-orm";
 
 export type ClientHandlers = {
 	[K in keyof ClientPayloads as `on_${K}`]: (ctx: WebSocket, payload: ClientPayloads[K]) => any;
@@ -17,13 +17,27 @@ export class GameRoom extends DurableObject implements ClientHandlers {
 	info!: RoomWithMembers;
 	d1!: ReturnType<typeof getDB>;
 	db = drizzle(this.ctx.storage, { relations });
-	
-	on_ping(ws: WebSocket) {
-		this.send(ws, "pong");
+
+	async on_empire_claim(ws: WebSocket, { message: empireId }: NumberPayload) {
+		await this.db.insert(empireMembers).values({ empireId, playerId: this.getUUID(ws) }).catch(() => { });
+		await this.db.update(empires)
+			.set({ ownerId: this.getUUID(ws) })
+			.where(and(eq(empires.id, empireId), isNull(empires.ownerId)));
+		this.broadcast("empires", await this.empires());
 	}
-	
-	on_echo(ws: WebSocket, { message }: StringPayload) {
-		this.send(ws, "message", { message: `Echo (${this.getUUID(ws)}): ${message}` });
+
+	async on_empire_transfer(ws: WebSocket, { empire, owner }: EmpireTransferPayload) {
+		await this.db.update(empires)
+			.set({ ownerId: owner })
+			.where(this.roomEditCondition(empire, this.getUUID(ws)));
+		this.broadcast("empires", await this.empires());
+	}
+
+	async on_empire_info(ws: WebSocket, { empire, name, color }: EmpireInfoPayload) {
+		await this.db.update(empires)
+			.set({ name, color })
+			.where(this.roomEditCondition(empire, this.getUUID(ws)));
+		this.broadcast("empires", await this.empires());
 	}
 
 	async on_empire_join(ws: WebSocket, { message: empireId }: NumberPayload) {
@@ -47,6 +61,11 @@ export class GameRoom extends DurableObject implements ClientHandlers {
 			playerId: uuid,
 			empireId: empire.id
 		});
+		this.broadcast("empires", await this.empires());
+	}
+
+	async on_empire_delete(ws: WebSocket, { message: empire }: NumberPayload) {
+		await this.db.delete(empires).where(this.roomEditCondition(empire, this.getUUID(ws)));
 		this.broadcast("empires", await this.empires());
 	}
 
@@ -74,6 +93,14 @@ export class GameRoom extends DurableObject implements ClientHandlers {
 		});
 		
 		this.broadcast("map", await this.gameMap());
+	}
+
+	on_ping(ws: WebSocket) {
+		this.send(ws, "pong");
+	}
+	
+	on_echo(ws: WebSocket, { message }: StringPayload) {
+		this.send(ws, "message", { message: `Echo (${this.getUUID(ws)}): ${message}` });
 	}
 
 	async refreshRoom() {
@@ -197,6 +224,11 @@ export class GameRoom extends DurableObject implements ClientHandlers {
 		let [uuid] = this.ctx.getTags(ws);
 		if (!uuid) throw new Error("No UUID");
 		return uuid;
+	}
+
+	private roomEditCondition(empire: number, uuid: string) {
+		if (uuid == this.info.ownerId) return eq(empires.id, empire);
+		return and(eq(empires.id, empire), eq(empires.ownerId, uuid))
 	}
 
 	private send<E extends keyof ServerPayloads>(

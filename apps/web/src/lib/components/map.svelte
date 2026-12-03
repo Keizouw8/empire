@@ -6,8 +6,8 @@
 
 	interface Props {
 		territories?: MapTerritory[];
-		focused?: string | null;
-		hovering?: string | null;
+		focused?: string;
+		hovering?: string;
 		colorMap?: { [key: string]: string };
 		clickTerritory?: (event: MouseEvent, territory: string) => any;
 		hoverTerritory?: (event: PointerEvent, territory: string) => any;
@@ -16,8 +16,8 @@
 	
 	let {
 		territories = [], clickTerritory, hoverTerritory, contextTerritory, colorMap = {},
-		focused = $bindable(null),
-		hovering = $bindable(null)
+		focused = $bindable(undefined),
+		hovering = $bindable(undefined)
 	}: Props = $props();
 
 	let territoriesMap = $derived(new SvelteMap(territories.map(t => [t.id, t])));
@@ -59,15 +59,15 @@
 	function onpointermove(e: PointerEvent){
 		if(panning) return;
 		let target = (e.target as SVGElement).closest<SVGPathElement>("path.territory");
-		if(!target) return hovering = null;
+		if(!target) return hovering = undefined;
 		if(hovering == target.dataset.id) return;
-		hovering = target.dataset.id || null;
+		hovering = target.dataset.id;
 		if(hovering) hoverTerritory?.(e, hovering);
 	}
 	
 	function onpointerleave(){
 		if(panning) return;
-		hovering = null;
+		hovering = undefined;
 	}
 </script>
 <div class="background">

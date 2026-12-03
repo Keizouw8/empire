@@ -1,7 +1,7 @@
 <script lang="ts">
-    import multiOptionSelect from "#lib/multiOptionSelect.ts";
     import type { RoomInfo } from "@empire/shared";
 
+    import { multiPrompt } from "#lib/components/multiOptionSelect.svelte";
     import UserSpan from "#lib/components/userSpan.svelte";
     
     let { user, roomInfo }: { user: App.Locals["user"], roomInfo: RoomInfo } = $props();
@@ -9,7 +9,7 @@
 	let isOwner = $derived(roomInfo.ownerId == user.id);
 
 	async function transferOwnership(){
-		let user = await multiOptionSelect({
+		let user = await multiPrompt({
 			title: "Transfer ownership to:",
 			options: roomInfo.members.map(m => ({ text: `${m.name} - ${m.email}`, value: m.id }))
 		});
@@ -30,10 +30,11 @@
 	}
 
     async function kickMember(){
-  		let user = await multiOptionSelect({
+  		let user = await multiPrompt({
 			title: "Kick:",
 			options: roomInfo.members.map(m => ({ text: `${m.name} - ${m.email}`, value: m.id }))
 		});
+    	console.log(user);
 		if (!user) return;
 		try {
 			let res = await fetch(`/api/room/${roomInfo.id}/kick-member`, {

@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { RoomMember } from "@empire/shared";
-    import { hideModal, showModal } from "./floatingModal.svelte";
+    import { hideTip, showTip } from "./toolTip.svelte";
     import ProfilePicture from "./profilePicture.svelte";
 
 	let { user, uuid = "" }: {
@@ -20,6 +20,6 @@
 	</div>
 {/snippet}
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<span onpointerover={() => showModal(modal)} onpointerleave={() => hideModal(modal)} style="text-decoration: {user.id == uuid ? "underline" : "none"}" >
+<span onpointerover={() => showTip(modal)} onpointerleave={() => hideTip(modal)} style="text-decoration: {user.id == uuid ? "underline" : "none"}" >
 	{user.name}
 </span>

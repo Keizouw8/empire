@@ -8,14 +8,14 @@
 	import { exportBytes, importBytes, type Territory, type Edge, type Map } from "@empire/map-format";
 
 	import GameMap from "#lib/components/map.svelte";
-    import multiOptionSelect from "#lib/multiOptionSelect.ts";
 	import FloatingMenu from "#lib/components/floatingMenu.svelte";
 	import { spawnMenu, type Option } from "#lib/components/contextMenu.svelte";
+    import { multiPrompt } from "#lib/components/multiOptionSelect.svelte";
 	
 	let territories: (MapTerritory & { properties?: Record<string, any> | null })[] = $state([]);
 	let territoriesMap = $derived(new SvelteMap(territories.map(t => [t.id, t])));
-	let focused: string | null = $state(null);
-	let hovering: string | null = $state(null);
+	let focused: string | undefined = $state();
+	let hovering: string | undefined = $state();
 
 	let mode = $state(0); // 0: idle, 1: topojson, 2: map;
 
@@ -41,8 +41,8 @@
 
 	$effect(function(){
 		idColumn;
-		focused = null;
-		hovering = null;
+		focused = undefined;
+		hovering = undefined;
 	});
 
 	async function importTopoJSON(){
@@ -108,8 +108,8 @@
 	});
 
 	function reset(){
-		focused = null;
-		hovering = null;
+		focused = undefined;
+		hovering = undefined;
 		topology = null;
 		territoriesGroup = "";
 		mode = 0;
@@ -268,11 +268,11 @@
 			</tbody>
 		</table>
 		<button onclick={async () => {
-			let neighbor = await multiOptionSelect({ title: "Select neighbor: ", options: territories.map(t => ({ text: `${t.name} (${t.id})`, value: t.id })) });
+			let neighbor = await multiPrompt({ title: "Select neighbor: ", options: territories.map(t => ({ text: `${t.name} (${t.id})`, value: t.id })) });
 			if(neighbor) addNeighbor(neighbor);
 		}}>add undirected neighbor</button>
 		<button onclick={async () => {
-			let neighbor = await multiOptionSelect({ title: "Select neighbor: ", options: territories.map(t => ({ text: `${t.name} (${t.id})`, value: t.id })) });
+			let neighbor = await multiPrompt({ title: "Select neighbor: ", options: territories.map(t => ({ text: `${t.name} (${t.id})`, value: t.id })) });
 			if(neighbor) addNeighbor(neighbor, false);
 		}}>add directed neighbor</button>
 		{#if territory.properties}

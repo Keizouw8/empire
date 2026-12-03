@@ -2,8 +2,9 @@
 	import favicon from "#lib/assets/favicon.svg";
 	import type { LayoutProps } from "./$types";
 
-	import FloatingModal from "#lib/components/floatingModal.svelte";
+	import ToolTip from "#lib/components/toolTip.svelte";
 	import ContextMenu from "#lib/components/contextMenu.svelte";
+	import DialogModal from "#lib/components/dialogModal.svelte";
 	
 	let { children }: LayoutProps = $props();
 </script>
@@ -12,7 +13,8 @@
 	<title>empire</title>
 </svelte:head>
 {@render children()}
-<FloatingModal />
+<DialogModal />
+<ToolTip />
 <ContextMenu />
 <style>
 	:global(html:has(body[inert])){

@@ -3,7 +3,7 @@ import EventEmitter from "eventemitter3";
 
 type ServerEvents = { [K in keyof ServerPayloads]: ServerPayloads[K] extends void ? [] : [payload: ServerPayloads[K]] };
 
-export default class Socket extends EventEmitter<ServerEvents>{
+export default class RoomSocket extends EventEmitter<ServerEvents>{
 	ws: WebSocket;
 	
 	constructor(url: string) {
@@ -19,12 +19,12 @@ export default class Socket extends EventEmitter<ServerEvents>{
 		this.ws.send(JSON.stringify({ event, payload }));
 	}
 	
-	onopen(callback: (socket: Socket) => any) {
+	onopen(callback: (socket: RoomSocket) => any) {
 		this.ws.onopen = () => callback(this);
 		return this;
 	}
 
-	onclose(callback: (socket: Socket) => any) {
+	onclose(callback: (socket: RoomSocket) => any) {
 		this.ws.onclose = () => callback(this);
 		return this;
 	}

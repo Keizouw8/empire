@@ -6,12 +6,12 @@
 		style?: string
 	} = $state({ content: null });
 
-	export function showModal(content: Snippet, style?: string){
+	export function showTip(content: Snippet, style?: string){
 		active.content = content;
 		active.style = style;
 	}
 
-	export function hideModal(content: Snippet){
+	export function hideTip(content: Snippet){
 		if(active.content != content) return;
 		active.content = null;
 		active.style = undefined;
