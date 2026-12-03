@@ -22,12 +22,18 @@
 		}
 	}
 </script>
-<h1>empire</h1>
+<header>
+	<h1>empire</h1>
+	<p>real-time conquest game</p>
+	<nav>
+		<a href="/map-editor">map editor</a>
+	</nav>
+</header>
+<h2>profile</h2>
 <a href="/editprofile" style="display: flex; align-items: center;">
 	<ProfilePicture user={data.user} />
 	{data.user.name}
 </a>
-<a href="/map-editor">map editor</a>
 <h2>rooms</h2>
 <button onclick={createRoom}>create room</button>
 {#each data.user.rooms as room}
