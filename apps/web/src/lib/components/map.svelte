@@ -48,6 +48,7 @@
 	}
 
 	function onclick(e: MouseEvent){
+		if(focused == hovering) return focused = undefined;
 		focused = hovering;
 		if(focused) clickTerritory?.(e, focused);
 	}
@@ -76,6 +77,9 @@
 		<svg use:zoomAction viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" {onclick} {onpointermove} {onpointerleave} {oncontextmenu}>
 			<g bind:this={group}>
 				{#each orderedTerritories as territory}
+					{#if territory.id == focused}
+						<path d={territory.path} class="focus-highlight"></path>
+					{/if}
 					<path style:--bg-color={colorMap[territory.id]} class="territory" d={territory.path}
 						data-id={territory.id}
 						data-focused={territory.id == focused}
@@ -95,29 +99,35 @@
 	
 	.territory{
 		fill: var(--bg-color, white);
-		stroke: gray;
+		stroke: black;
 		stroke-width: 1;
 		fill-rule: evenodd;
 		vector-effect: non-scaling-stroke;
 	}
 
+	g:has(.territory[data-focused=true])
+	.territory:not([data-focused=true]):not([data-neighbor=true]):not([data-hovering=true]) {
+		filter: brightness(0.9) saturate(0.75);
+	}
+
 	.territory[data-neighbor=true]{
-		stroke: #333333;
 		stroke-width: 2;
 		stroke-dasharray: 20 10;
 	}
 
 	.territory[data-hovering=true]{
-		stroke: #555555;
 		stroke-width: 3;
-		stroke-dasharray: none;
 	}	
 
 	.territory[data-focused=true]{
-		stroke: black;
 		stroke-width: 4;
-		stroke-dasharray: none;
-		filter: drop-shadow(0 0 calc(4px / var(--zoom, 1)) rgba(0, 0, 0, 0.2));
+	}
+
+	.focus-highlight{
+		vector-effect: non-scaling-stroke;
+		stroke: white;
+		stroke-width: 8;
+		filter: drop-shadow(0 0 calc(5px / var(--zoom, 1)) rgba(0, 0, 0, 0.3));
 	}
 	
 	.background{
