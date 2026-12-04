@@ -8,7 +8,7 @@
 		territories?: MapTerritory[];
 		focused?: string;
 		hovering?: string;
-		colorMap?: { [key: string]: string };
+		colorMap?: { [key: string]: string | undefined };
 		clickTerritory?: (event: MouseEvent, territory: string) => any;
 		hoverTerritory?: (event: PointerEvent, territory: string) => any;
 		contextTerritory?: (event: MouseEvent, territory: string) => any;
@@ -76,12 +76,11 @@
 		<svg use:zoomAction viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice" {onclick} {onpointermove} {onpointerleave} {oncontextmenu}>
 			<g bind:this={group}>
 				{#each orderedTerritories as territory}
-					<path class="territory" d={territory.path}
+					<path style:--bg-color={colorMap[territory.id]} class="territory" d={territory.path}
 						data-id={territory.id}
 						data-focused={territory.id == focused}
 						data-hovering={territory.id == hovering}
 						data-neighbor={neighbors.some(n => n.id == territory.id)}
-						data-color={colorMap[territory.id]}
 					></path>
 				{/each}
 			</g>
@@ -95,7 +94,7 @@
 	}
 	
 	.territory{
-		fill: attr(data-color type(color), white);
+		fill: var(--bg-color, white);
 		stroke: gray;
 		stroke-width: 1;
 		fill-rule: evenodd;
@@ -104,7 +103,7 @@
 
 	.territory[data-neighbor=true]{
 		stroke: #333333;
-		stroke-width: 2.5;
+		stroke-width: 2;
 		stroke-dasharray: 20 10;
 	}
 
@@ -116,7 +115,7 @@
 
 	.territory[data-focused=true]{
 		stroke: black;
-		stroke-width: 3.5;
+		stroke-width: 4;
 		stroke-dasharray: none;
 		filter: drop-shadow(0 0 calc(4px / var(--zoom, 1)) rgba(0, 0, 0, 0.2));
 	}

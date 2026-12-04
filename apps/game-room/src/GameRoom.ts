@@ -7,6 +7,7 @@ import { relations, migrations, territories, territoryEdges, empires, empireMemb
 import type { Map } from "@empire/map-format";
 import { SQLiteInsertValue, SQLiteTable } from "drizzle-orm/sqlite-core";
 import { and, eq, isNull, notInArray } from "drizzle-orm";
+import splitTerritories from "./splitTerritories";
 
 export type ClientHandlers = {
 	[K in keyof ClientPayloads as `on_${K}`]: (ctx: WebSocket, payload: ClientPayloads[K]) => any;
@@ -17,6 +18,26 @@ export class GameRoom extends DurableObject implements ClientHandlers {
 	info!: RoomWithMembers;
 	d1!: ReturnType<typeof getDB>;
 	db = drizzle(this.ctx.storage, { relations });
+
+	async on_map_partition(ws: WebSocket) {
+		if (this.info.ownerId != this.getUUID(ws)) return;
+		let map = (await this.db.query.territories.findMany({
+			columns: {
+				id: true,
+				maxPopulation: true
+			},
+			with: {
+				neighbors: true
+			}
+		})).map(({ id, maxPopulation: population, neighbors }) => ({ id, population, neighbors: neighbors.map(n => n.toId) }));
+		let empires = (await this.db.query.empires.findMany({ columns: { id: true } })).map(e => e.id);
+		let assignments = splitTerritories(empires, map);
+		this.db.transaction(function (tx) {
+			assignments.forEach((empire, territory) => tx.update(territories).set({ empireId: empire }).where(eq(territories.id, territory)).run());
+			tx.update(territories).set({ empireId: null }).where(notInArray(territories.id, Array.from(assignments.keys())));
+		});
+		this.broadcast("board", await this.boardState());
+	}
 
 	async on_empire_claim(ws: WebSocket, { message: empireId }: NumberPayload) {
 		await this.db.insert(empireMembers).values({ empireId, playerId: this.getUUID(ws) }).catch(() => { });
@@ -38,6 +59,7 @@ export class GameRoom extends DurableObject implements ClientHandlers {
 			.set({ name, color })
 			.where(this.roomEditCondition(empire, this.getUUID(ws)));
 		this.broadcast("empires", await this.empires());
+		this.broadcast("board", await this.boardState());
 	}
 
 	async on_empire_join(ws: WebSocket, { message: empireId }: NumberPayload) {
@@ -156,6 +178,7 @@ export class GameRoom extends DurableObject implements ClientHandlers {
 		this.ctx.acceptWebSocket(server, [userId]);
 		this.send(server, "map", await this.gameMap());
 		this.send(server, "empires", await this.empires());
+		this.send(server, "board", await this.boardState());
 		return new Response(null, { status: 101, webSocket: client });
 	}
 
@@ -208,14 +231,10 @@ export class GameRoom extends DurableObject implements ClientHandlers {
 	private async boardState() {
 		return await this.db.query.territories.findMany({
 			columns: {
-				path: false,
+				path: false
 			},
 			with: {
-				neighbors: {
-					columns: {
-						fromId: false
-					}
-				}
+				empire: true
 			}
 		});
 	}

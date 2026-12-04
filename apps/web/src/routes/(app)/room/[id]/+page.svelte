@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { dev } from "$app/env";
 	
-	import type { Empire, MapTerritory, RoomInfo } from "@empire/shared";
+	import type { Empire, GameTerritory, MapTerritory, RoomInfo } from "@empire/shared";
     import RoomSocket from "#lib/socket/roomSocket.ts";
     
 	import Spinner from "#lib/components/spinner.svelte";
@@ -20,9 +20,13 @@
 	let user = $derived(data.user);
 	let territories: MapTerritory[] = $state([]);
 	let empires: Empire[] = $state([]);
+	let board: GameTerritory[] = $state([]);
 
 	let membersMap = $derived(new Map(roomInfo.members.map(m => [m.id, m])));
 	let territoriesMap = $derived(new Map(territories.map(t => [t.id, t])));
+	let boardMap = $derived(new Map(board.map(t => [t.id, t])));
+
+	let colorMap = $derived(Object.fromEntries(board.map(t => [t.id, t?.empire?.color])));
 	
 	let socket: RoomSocket | null = $state(null);
 	let isConnected = $derived(socket != null);
@@ -31,6 +35,7 @@
 		let ws = new RoomSocket(dev ? `http://localhost:8787/${data.room.id}?userId=${data.user.id}` : `/room/${data.room.id}/ws`)
 			.onopen(s => socket = s)
 			.onclose(() => socket = null)
+			.on("board", b => board = b)
 			.on("map", t => territories = t)
 			.on("empires", e => empires = e)
 			.on("leave", () => window.location.href = "/")
@@ -45,7 +50,7 @@
 		return () => document.body.inert = false;
 	});
 </script>
-<GameMap {territories} />
+<GameMap {territories} {colorMap} />
 <FloatingMenu globalClasses="top left" menuStyles="max-height: calc(100vh - 40px)" collapsable={true}>
 	<Room {socket} {user} {roomInfo} />
 	<CollapsableMenu title="members">

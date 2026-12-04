@@ -59,6 +59,7 @@
 	<CollapsableMenu title="room settings">
 		<button onclick={deleteRoom}>delete room</button>
 		<button onclick={setMap}>set map</button>
+		<button onclick={() => socket?.send("map_partition")}>split map</button>
 		<input type="file" accept=".em" bind:this={mapFileInput} hidden>
 	</CollapsableMenu>
 {:else}
