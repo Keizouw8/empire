@@ -20,7 +20,7 @@ export const territories = sqliteTable("territories", {
 	path: text("string").notNull(),
 	population: integer("population").notNull().default(1),
 	maxPopulation: integer("max_population").notNull().default(1),
-	empireId: integer("empire_id")
+	empireId: integer("empire_id").references(() => empires.id, { onDelete: "set null" })
 });
 export type Territory = typeof territories.$inferSelect;
 

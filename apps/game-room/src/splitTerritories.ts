@@ -11,8 +11,6 @@ export default function splitTerritories(empires: number[], territories: Territo
 
 	let territoryMap = new Map<string, Territory>(territories.map(t => [t.id, t]));
 	let seeds = pickSeeds(empires, territories, territoryMap);
-
-	console.log(empires, seeds);
 	
 	let assignments = new Map(seeds.entries().map(([empire, seed]) => [seed.id, empire]));
 	let populations = new Map(seeds.entries().map(([empire, seed]) => [empire, seed.population]));

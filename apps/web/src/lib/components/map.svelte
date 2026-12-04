@@ -110,7 +110,7 @@
 		filter: brightness(0.9) saturate(0.75);
 	}
 
-	.territory[data-neighbor=true]{
+	.territory[data-neighbor=true]:not([data-hovering=true]){
 		stroke-width: 2;
 		stroke-dasharray: 20 10;
 	}

@@ -89,6 +89,7 @@ export class GameRoom extends DurableObject implements ClientHandlers {
 	async on_empire_delete(ws: WebSocket, { message: empire }: NumberPayload) {
 		await this.db.delete(empires).where(this.roomEditCondition(empire, this.getUUID(ws)));
 		this.broadcast("empires", await this.empires());
+		this.broadcast("board", await this.boardState());
 	}
 
 	async on_map_set(ws: WebSocket, map: Map) {
